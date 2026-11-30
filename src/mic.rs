@@ -502,6 +502,10 @@ impl<B: AudioBackend> MicController<B> {
         Ok(controllable)
     }
 
+    fn refresh_muted(&mut self) {
+        self.muted = self.is_muted_all().unwrap_or(false);
+    }
+
     fn all_devices_match_state(&self, ids: &[AudioDeviceID], state: bool) -> Result<bool> {
         for id in ids {
             if let Some(actual) = self.is_muted(*id)? {
@@ -658,7 +662,7 @@ impl<B: AudioBackend> MicController<B> {
             }
         }
 
-        self.muted = self.is_muted_all().unwrap_or(false);
+        self.refresh_muted();
         if !failures.is_empty() {
             return Err(anyhow!(
                 "failed to {} {} input device(s): {}",
@@ -668,7 +672,7 @@ impl<B: AudioBackend> MicController<B> {
             ));
         }
         if !self.all_devices_match_state(&ids, state)? {
-            self.muted = self.is_muted_all().unwrap_or(false);
+            self.refresh_muted();
             return Err(anyhow!(
                 "one or more input devices did not reach requested mute state {}",
                 state
@@ -705,7 +709,7 @@ impl<B: AudioBackend> MicController<B> {
             }
         }
 
-        self.muted = self.is_muted_all().unwrap_or(false);
+        self.refresh_muted();
         self.desired_muted = self.muted;
 
         if failures.is_empty() {
